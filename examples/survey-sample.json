@@ -1,0 +1,71 @@
+{
+  "results": [
+    {
+      "question": {
+        "id": "q1",
+        "text": "Считаете ли вы повышение тарифа на холодную воду на 14% справедливым?",
+        "options": [
+          "a",
+          "b",
+          "c"
+        ],
+        "option_texts": {
+          "a": "Да, справедливо",
+          "b": "Нет, несправедливо",
+          "c": "Скорее да, но есть сомнения"
+        },
+        "kind": "single_choice",
+        "extra": "",
+        "stimulus": ""
+      },
+      "shares": {
+        "a": 0.08333333333333333,
+        "b": 0.6666666666666666,
+        "c": 0.25
+      },
+      "metrics": {
+        "mode": "individual",
+        "n": 12,
+        "mean_self_confidence": 0.727,
+        "split_half_tvd": 0.1667,
+        "split_half_agreement": 0.8333,
+        "confidence_band": "moderate"
+      }
+    },
+    {
+      "question": {
+        "id": "q2",
+        "text": "Как вы отреагируете на повышение тарифа с 1 марта?",
+        "options": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "option_texts": {
+          "a": "Приму как есть, льготы оформлю",
+          "b": "Буду жаловаться в администрацию",
+          "c": "Пойду на публичные слушания",
+          "d": "Найду способ не платить / отключусь"
+        },
+        "kind": "single_choice",
+        "extra": "",
+        "stimulus": ""
+      },
+      "shares": {
+        "a": 0.16666666666666666,
+        "b": 0.3333333333333333,
+        "c": 0.3333333333333333,
+        "d": 0.16666666666666666
+      },
+      "metrics": {
+        "mode": "individual",
+        "n": 12,
+        "mean_self_confidence": 0.689,
+        "split_half_tvd": 0.0,
+        "split_half_agreement": 1.0,
+        "confidence_band": "high"
+      }
+    }
+  ]
+}
