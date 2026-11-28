@@ -28,7 +28,10 @@ def build_llm(cfg: Config, *, workspace: Path | None = None) -> LLMClient:
         bridge_dir = llm.bridge_dir
         if workspace is not None and not Path(bridge_dir).is_absolute():
             bridge_dir = str(workspace / bridge_dir)
-        return AgentBridgeClient(bridge_dir, timeout=llm.timeout, model="operator")
+        # оператор отвечает вручную или другой моделью — ждём дольше
+        return AgentBridgeClient(
+            bridge_dir, timeout=llm.bridge_timeout, model="operator"
+        )
 
     if backend in {"openai", "minimax", "api"}:
         return OpenAICompatClient(

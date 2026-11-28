@@ -263,6 +263,19 @@ def cmd_bridge(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_app(args: argparse.Namespace) -> int:
+    """Локальная панель управления (веб-приложение)."""
+    from .app import serve
+
+    serve(
+        args.workspace or "./delphi-workspace",
+        host=args.host,
+        port=args.port,
+        open_browser=args.open,
+    )
+    return 0
+
+
 # ── точка входа ──────────────────────────────────────────────────────────
 
 def build_parser() -> argparse.ArgumentParser:
@@ -316,6 +329,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--dir", default="./llm-bridge")
     p.add_argument("--once", action="store_true")
     p.set_defaults(func=cmd_bridge)
+
+    p = sub.add_parser("app", help="локальная панель управления (веб-приложение)")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--open", action="store_true", help="открыть панель в браузере")
+    p.set_defaults(func=cmd_app)
 
     return ap
 

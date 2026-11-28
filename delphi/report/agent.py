@@ -18,6 +18,7 @@ from ..graph.search import SearchIndex
 from ..graph.store import GraphStore
 from ..llm.base import LLMClient, extract_json, truncate
 from ..sim.social import SocialSim
+from ..prompts import fill
 
 REPORT_SYSTEM = (
     "Ты — аналитик-исследователь. Пишешь отчёты на основе только тех данных, "
@@ -31,7 +32,7 @@ PLAN_PROMPT = """Материалы исследования:
 
 Составь план отчёта: 3-6 секций. Для каждой — заголовок и одна строка о том, что в ней будет (со ссылкой на данные, которые нужно получить).
 
-Верни JSON: {{"sections": [{{"title": "...", "plan": "...", "tools": ["graph_search|survey_result|feed|market_state|belief_trajectory|interview_agent"]}}]}}"""
+Верни JSON: {"sections": [{"title": "...", "plan": "...", "tools": ["graph_search|survey_result|feed|market_state|belief_trajectory|interview_agent"]}]}"""
 
 SECTION_PROMPT = """Ты пишешь секцию отчёта: «{title}».
 План секции: {plan}
@@ -45,7 +46,7 @@ SECTION_PROMPT = """Ты пишешь секцию отчёта: «{title}».
 - Не выдумывай методологию и не делай выводов о причинности без данных.
 - Язык — русский, тон деловой. 2-5 абзацев или маркированный список.
 
-Верни JSON: {{"content": "<текст секции в markdown>"}}"""
+Верни JSON: {"content": "<текст секции в markdown>"}"""
 
 REACT_SYSTEM = (
     "Ты — агент с инструментами. Думай шаг за шагом и вызывай инструменты, "
@@ -62,8 +63,8 @@ REACT_PROMPT = """Секция отчёта: {title}
 {history}
 
 Что делать дальше? Варианты ответа:
-1) {{"thought": "<рассуждение>", "tool": "<имя инструмента>", "args": {{...}}}}
-2) {{"thought": "<рассуждение>", "final": "<черновик секции в markdown>"}}
+1) {"thought": "<рассуждение>", "tool": "<имя инструмента>", "args": {...}}
+2) {"thought": "<рассуждение>", "final": "<черновик секции в markdown>"}
 
 Если данных достаточно — верни final. Иначе вызови инструмент."""
 
@@ -201,7 +202,7 @@ class ReportAgent:
 
     # ── планирование ─────────────────────────────────────────────────────
     def plan(self, goal: str, context: str) -> list[dict[str, Any]]:
-        prompt = PLAN_PROMPT.format(context=truncate(context, 4000), goal=goal)
+        prompt = fill(PLAN_PROMPT, context=truncate(context, 4000), goal=goal)
         resp = self.llm.complete(prompt, system=REPORT_SYSTEM, json_mode=True)
         data = extract_json(resp.text, default={}) or {}
         raw = data.get("sections") if isinstance(data, dict) else None
@@ -232,7 +233,7 @@ class ReportAgent:
         tools_spec = "\n".join(t.spec() for t in self.tools.values()) or "- (нет инструментов)"
 
         for _ in range(self.max_tool_calls):
-            prompt = REACT_PROMPT.format(
+            prompt = fill(REACT_PROMPT,
                 title=title,
                 plan=plan,
                 tools=tools_spec,
@@ -262,7 +263,7 @@ class ReportAgent:
                 f"[observation] {json.dumps(observation, ensure_ascii=False)[:3000]}"
             )
 
-        prompt = SECTION_PROMPT.format(
+        prompt = fill(SECTION_PROMPT,
             title=title,
             plan=plan,
             trace="\n".join(history) or "(инструменты недоступны)",

@@ -22,6 +22,7 @@ from typing import Any, Sequence
 from ..graph.search import SearchIndex, context_for_persona
 from ..graph.store import Entity, GraphStore
 from ..llm.base import LLMClient, extract_json, truncate
+from ..prompts import fill
 
 PERSONA_SYSTEM = (
     "Ты — социолог-исследователь и сценарист. Создаёшь правдоподобные "
@@ -52,7 +53,7 @@ PERSONA_PROMPT = """Ты строишь синтетическую популя�
 - stance_seeds: 2-4 пары "тема: число от -1 до 1" (насколько сильно он за/против)
 - confidence (0..1) — насколько уверенно заполнен профиль
 
-Строго верни JSON: {{"personas": [ ... ]}} — массив той же длины и в том же порядке, что и список сущностей.
+Строго верни JSON: {"personas": [ ... ]} — массив той же длины и в том же порядке, что и список сущностей.
 Ничего кроме JSON не выводи."""
 
 PERSONA_BATCH_SIZE = 6
@@ -164,7 +165,7 @@ class PersonaGenerator:
                     f"Соседи: {json.dumps([n['name'] for n in ctx['semantic_neighbors']], ensure_ascii=False)}\n"
                     f"Из текста: {json.dumps(ctx['document_mentions'], ensure_ascii=False)[:900]}"
                 )
-            prompt = PERSONA_PROMPT.format(
+            prompt = fill(PERSONA_PROMPT,
                 audience=truncate(audience, 800), contexts="\n\n".join(contexts)
             )
             resp = self.llm.complete(prompt, system=PERSONA_SYSTEM, json_mode=True)

@@ -40,6 +40,9 @@ class LLMConfig:
     json_temperature: float = 0.2
     max_tokens: int = 4096
     timeout: float = 180.0
+    # Мостом обслуживает живой оператор (человек или LLM-агент) — ждать
+    # ответа нужно дольше, чем ответ API.
+    bridge_timeout: float = 1800.0
     max_retries: int = 3
     bridge_dir: str = "./llm-bridge"
     reasoning_effort: str = ""       # например "low"/"max" для MiniMax
@@ -100,6 +103,7 @@ def load_config(workspace: str | None = None) -> Config:
         json_temperature=float(os.environ.get("DELPHI_JSON_TEMPERATURE", "0.2")),
         max_tokens=int(os.environ.get("DELPHI_MAX_TOKENS", "4096")),
         timeout=float(os.environ.get("DELPHI_TIMEOUT", "180")),
+        bridge_timeout=float(os.environ.get("DELPHI_BRIDGE_TIMEOUT", "1800")),
         max_retries=int(os.environ.get("DELPHI_MAX_RETRIES", "3")),
         bridge_dir=os.environ.get("DELPHI_BRIDGE_DIR", "./llm-bridge"),
         reasoning_effort=os.environ.get("DELPHI_REASONING_EFFORT", ""),

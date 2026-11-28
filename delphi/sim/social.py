@@ -21,6 +21,7 @@ from ..graph.store import GraphStore
 from ..llm.base import LLMClient, extract_json, truncate
 from ..personas.generator import Persona
 from .market import Market, consensus
+from ..prompts import fill
 
 SIM_SYSTEM = (
     "Ты — диспетчер социальной симуляции. Управляешь действиями нескольких "
@@ -44,7 +45,7 @@ SIM_PROMPT = """Раунд {round_no} симуляции. Тема: {topic}
 - Пост — короткий, 1-2 предложения, на языке агента.
 
 Верни JSON ровно такого вида:
-{{"actions": [{{"agent_id": "<id>", "action": "post|reply|like|repost|follow|mute|trade|search", "content": "<текст поста, если post/reply>", "target_item": "<id поста для reply/like/repost>", "target_agent": "<id агента для follow/mute>", "topic": "<тема>", "stance": -1.0..1.0, "confidence": 0.0..1.0, "side": "YES|NO", "amount": 0.0, "reason": "<коротко>"}}]}}"""
+{"actions": [{"agent_id": "<id>", "action": "post|reply|like|repost|follow|mute|trade|search", "content": "<текст поста, если post/reply>", "target_item": "<id поста для reply/like/repost>", "target_agent": "<id агента для follow/mute>", "topic": "<тема>", "stance": -1.0..1.0, "confidence": 0.0..1.0, "side": "YES|NO", "amount": 0.0, "reason": "<коротко>"}]}"""
 
 
 @dataclass
@@ -303,7 +304,7 @@ class SocialSim:
         active = self._active_agents(round_no, active_ratio)
         if not active:
             return
-        prompt = SIM_PROMPT.format(
+        prompt = fill(SIM_PROMPT,
             round_no=round_no,
             topic=self.topic,
             market_line=(

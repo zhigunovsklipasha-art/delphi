@@ -30,6 +30,7 @@ from typing import Any, Iterable, Sequence
 from ..llm.base import LLMClient, extract_json, truncate
 from ..personas.generator import Persona
 from . import metrics as M
+from ..prompts import fill
 
 SURVEY_SYSTEM = (
     "Ты — панель респондентов. Отвечаешь от лица разных людей, каждый "
@@ -50,7 +51,7 @@ SURVEY_PROMPT = """Вопрос:
 Для КАЖДОГО респондента выбери ответ от его лица, исходя из его профиля, ценностей, интересов и позиций. Респонденты отвечают независимо друг от друга и не подстраиваются друг под друга. Учитывай, что у разных людей разные мотивы: выгодой, удобством, принципом, привычкой, риском.
 
 Верни JSON ровно такого вида:
-{{"answers": [{{"agent_id": "<id респондента>", "answer": "<id варианта>", "confidence": 0.0-1.0, "reason": "<коротко, до 15 слов>"}}]}}"""
+{"answers": [{"agent_id": "<id респондента>", "answer": "<id варианта>", "confidence": 0.0-1.0, "reason": "<коротко, до 15 слов>"}]}"""
 
 POPULATION_PROMPT = """Вопрос:
 {question}
@@ -66,7 +67,7 @@ POPULATION_PROMPT = """Вопрос:
 Оцени долю респондентов, выбравших каждый вариант.
 
 Верни JSON ровно такого вида:
-{{"shares": {{"<id варианта>": 0.0}}, "rationale": "<коротко>"}}"""
+{"shares": {"<id варианта>": 0.0}, "rationale": "<коротко>"}"""
 
 
 @dataclass
@@ -176,7 +177,7 @@ class SurveyEngine:
 
         answers: list[Answer] = []
         for batch in self._batches(sample):
-            prompt = SURVEY_PROMPT.format(
+            prompt = fill(SURVEY_PROMPT,
                 question=question.text,
                 options=self._options_block(question),
                 extra=question.extra or "—",
@@ -230,7 +231,7 @@ class SurveyEngine:
     def _ask_population(
         self, question: Question, population: str, started: float
     ) -> SurveyResult:
-        prompt = POPULATION_PROMPT.format(
+        prompt = fill(POPULATION_PROMPT,
             question=question.text,
             options=self._options_block(question),
             extra=question.extra or "—",

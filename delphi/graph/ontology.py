@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..llm.base import LLMClient, extract_json, truncate
+from ..prompts import fill
 
 ONTOLOGY_SYSTEM = (
     "Ты — лингвист-аналитик. Твоя задача — выделить схему сущностей для текста. "
@@ -33,7 +34,7 @@ ONTOLOGY_PROMPT = """Текст:
 - От 3 до 8 типов.
 
 Верни JSON ровно такого вида:
-{{"entity_types": [{{"type": "person", "description": "люди, которых упоминают", "attributes": ["age", "role", "employer"]}}]}}"""
+{"entity_types": [{"type": "person", "description": "люди, которых упоминают", "attributes": ["age", "role", "employer"]}]}"""
 
 EXTRACTION_SYSTEM = (
     "Ты — информационный экстрактор. Извлекай сущности и связи строго по заданной схеме. "
@@ -58,8 +59,8 @@ EXTRACTION_PROMPT = """Схема сущностей:
 - Не более 25 сущностей и 40 связей на фрагмент.
 
 Верни JSON ровно такого вида:
-{{"entities": [{{"name": "...", "type": "...", "summary": "...", "attributes": {{"key": "value"}}}}],
- "relations": [{{"src": "...", "dst": "...", "kind": "...", "confidence": 0.8}}]}}"""
+{"entities": [{"name": "...", "type": "...", "summary": "...", "attributes": {"key": "value"}}],
+ "relations": [{"src": "...", "dst": "...", "kind": "...", "confidence": 0.8}]}"""
 
 
 @dataclass
@@ -109,7 +110,7 @@ class Ontology:
 
 def extract_ontology(llm: LLMClient, text: str, *, max_chars: int = 6000) -> Ontology:
     """Достаёт онтологию из текста. При неудаче — эвристический фолбэк."""
-    prompt = ONTOLOGY_PROMPT.format(text=truncate(text, max_chars))
+    prompt = fill(ONTOLOGY_PROMPT, text=truncate(text, max_chars))
     resp = llm.complete(prompt, system=ONTOLOGY_SYSTEM, json_mode=True)
     data = extract_json(resp.text, default=None)
     ontology = Ontology.from_dict(data) if isinstance(data, dict) else Ontology()
@@ -177,7 +178,7 @@ def extract_chunk(
     llm: LLMClient, text: str, ontology: Ontology, *, max_chars: int = 6000
 ) -> Extraction:
     """Извлекает сущности и связи из одного фрагмента."""
-    prompt = EXTRACTION_PROMPT.format(
+    prompt = fill(EXTRACTION_PROMPT,
         ontology=ontology.to_prompt(), text=truncate(text, max_chars)
     )
     resp = llm.complete(prompt, system=EXTRACTION_SYSTEM, json_mode=True)

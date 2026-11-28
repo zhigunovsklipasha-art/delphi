@@ -113,11 +113,12 @@ class AgentBridgeClient(LLMClient):
                     texts=list(data.get("texts", [])),
                     meta=dict(data.get("meta", {})),
                 )
-                # ответ прочитан — убираем, чтобы не копить мусор
-                try:
-                    path.unlink()
-                except OSError:
-                    pass
+                # ответ прочитан — убираем и запрос, и ответ, чтобы не копить мусор
+                for stale in (path, self.requests_dir / f"{req_id}.json"):
+                    try:
+                        stale.unlink()
+                    except OSError:
+                        pass
                 return resp
             time.sleep(self.poll_interval)
         raise LLMTimeout(

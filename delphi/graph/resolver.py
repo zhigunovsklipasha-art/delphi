@@ -19,6 +19,7 @@ from typing import Any
 
 from ..llm.base import LLMClient, extract_json
 from .store import Entity, GraphStore, normalize_name
+from ..prompts import fill
 
 RESOLVE_SYSTEM = (
     "Ты — специалист по дедупликации сущностей. Отвечай ТОЛЬКО валидным JSON."
@@ -29,15 +30,15 @@ RESOLVE_PROMPT = """Сущность A: {a}
 
 Это одна и та же сущность (например, разные написания одного имени, псевдоним, «компания X» и «X Corp»)?
 
-Верни JSON: {{"same": true|false, "canonical": "<каноническое имя>", "reason": "<коротко>"}}"""
+Верни JSON: {"same": true|false, "canonical": "<каноническое имя>", "reason": "<коротко>"}"""
 
 BATCH_RESOLVE_PROMPT = """Нужно проверить, являются ли перечисленные пары сущностей одним и тем же объектом.
 
-{ pairs }
+{pairs}
 
 Для каждой пары (по порядку) верни: same (true/false), canonical (каноническое имя, если same=true, иначе пустая строка), reason (кратко).
 
-Верни JSON: {{"decisions": [{{"same": true, "canonical": "...", "reason": "..."}}, ...]}}"""
+Верни JSON: {"decisions": [{"same": true, "canonical": "...", "reason": "..."}, ...]}"""
 
 
 @dataclass
@@ -118,7 +119,7 @@ def resolve_entity(
         same = best.score >= 0.97
         canonical = best.keep.name
         if not same and llm_check and llm is not None and best.score >= 0.80:
-            prompt = RESOLVE_PROMPT.format(a=name, b=best.keep.name)
+            prompt = fill(RESOLVE_PROMPT, a=name, b=best.keep.name)
             resp = llm.complete(prompt, system=RESOLVE_SYSTEM, json_mode=True)
             data = extract_json(resp.text, default={}) or {}
             same = bool(data.get("same"))
@@ -274,7 +275,7 @@ def batch_merge(
                 f"Пара {idx}: A = «{a.name}» (тип {a.type}), B = «{b.name}» (тип {b.type}), "
                 f"сходство {score:.2f}"
             )
-        prompt = BATCH_RESOLVE_PROMPT.format(pairs="\n".join(lines))
+        prompt = fill(BATCH_RESOLVE_PROMPT, pairs="\n".join(lines))
         resp = llm.complete(prompt, system=RESOLVE_SYSTEM, json_mode=True)
         data = extract_json(resp.text, default={}) or {}
         decisions = data.get("decisions") if isinstance(data, dict) else None

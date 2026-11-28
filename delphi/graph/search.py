@@ -21,6 +21,7 @@ from typing import Any
 
 from ..llm.base import LLMClient, extract_json, truncate
 from .store import Entity, GraphStore, normalize_name
+from ..prompts import fill
 
 _TOKEN_RE = re.compile(r"[a-z0-9а-яё]+")
 
@@ -151,7 +152,7 @@ SEMANTIC_PROMPT = """Запрос пользователя:
 {query}
 
 Выпиши до 8 ключевых терминов (слова или короткие фразы), по которым стоит искать сущности в графе знаний о тексте.
-Верни JSON: {{"terms": ["...", "..."]}}"""
+Верни JSON: {"terms": ["...", "..."]}"""
 
 
 def expand_query(llm: LLMClient | None, query: str) -> list[str]:
@@ -159,7 +160,7 @@ def expand_query(llm: LLMClient | None, query: str) -> list[str]:
     if llm is None:
         return [query]
     resp = llm.complete(
-        SEMANTIC_PROMPT.format(query=truncate(query, 1000)),
+        fill(SEMANTIC_PROMPT, query=truncate(query, 1000)),
         system=SEMANTIC_SYSTEM,
         json_mode=True,
     )
