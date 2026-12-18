@@ -65,6 +65,8 @@ class ServerHandler(Handler):
             return True
         if self.headers.get("X-Delphi-Token", "").strip() == self.token:
             return True
+        if self._query_token() == self.token:
+            return True
         return self._cookie_token() == self.token
 
     def _drain(self) -> None:
