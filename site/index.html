@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delphi — движок синтетических популяций</title>
+<meta name="description" content="Движок для моделирования общественного мнения: граф знаний → персоны → опрос → соцсимуляция → прогноз → отчёт. Только стандартная библиотека Python, MIT.">
+<style>
+  :root{
+    --ink:#16181d;
+    --ink-soft:#4a5058;
+    --paper:#f7f6f2;
+    --card:#ffffff;
+    --line:#e2e0d9;
+    --accent:#2f4fd8;
+    --accent-soft:#eef1fe;
+    --warm:#c2410c;
+    --maxw:1080px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font:18px/1.65 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 24px}
+  a{color:var(--accent)}
+  code, pre, .mono{font-family:"Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace}
+
+  header.hero{padding:64px 0 40px; border-bottom:1px solid var(--line)}
+  .kicker{font-size:15px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-soft); font-weight:600}
+  h1{font-size:clamp(34px, 5.4vw, 58px); line-height:1.1; margin:14px 0 18px; letter-spacing:-.02em}
+  h1 .thin{font-weight:300; color:var(--ink-soft)}
+  .lead{font-size:clamp(19px, 2.2vw, 23px); color:var(--ink-soft); max-width:46rem; margin:0 0 26px}
+  .badges{display:flex; flex-wrap:wrap; gap:10px; margin:0 0 30px; padding:0; list-style:none}
+  .badges li{background:var(--card); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:15px; color:var(--ink-soft)}
+
+  .panel-cta{
+    background:var(--card); border:1px solid var(--line); border-left:5px solid var(--accent);
+    border-radius:14px; padding:22px 24px; display:flex; flex-wrap:wrap; gap:16px; align-items:center;
+  }
+  .panel-cta p{margin:0; flex:1 1 22rem}
+  .panel-cta b{font-weight:650}
+  input[type=password]{
+    font:inherit; padding:11px 14px; border:1px solid var(--line); border-radius:9px; min-width:14rem; background:#fff; color:var(--ink);
+  }
+  input[type=password]:focus{outline:2px solid var(--accent); outline-offset:1px}
+  button{
+    font:inherit; font-weight:600; padding:11px 20px; border-radius:9px; border:1px solid var(--accent);
+    background:var(--accent); color:#fff; cursor:pointer;
+  }
+  button.ghost{background:transparent; color:var(--accent)}
+  button:hover{filter:brightness(1.08)}
+  .hint{font-size:15px; color:var(--ink-soft); margin:10px 0 0}
+
+  section{padding:52px 0; border-bottom:1px solid var(--line)}
+  h2{font-size:clamp(26px, 3.4vw, 36px); line-height:1.2; margin:0 0 8px; letter-spacing:-.01em}
+  .sub{color:var(--ink-soft); max-width:44rem; margin:0 0 30px}
+
+  .steps{counter-reset:s; display:grid; gap:14px; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr))}
+  .step{background:var(--card); border:1px solid var(--line); border-radius:13px; padding:20px 22px}
+  .step h3{margin:0 0 6px; font-size:20px}
+  .step p{margin:0; color:var(--ink-soft); font-size:17px}
+  .step .n{display:inline-block; font-size:14px; font-weight:700; color:var(--accent); letter-spacing:.1em; margin-bottom:8px}
+
+  .metrics{display:grid; gap:14px; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr))}
+  .metric{background:var(--card); border:1px solid var(--line); border-radius:13px; padding:18px 20px}
+  .metric .v{font-size:30px; font-weight:650; letter-spacing:-.01em}
+  .metric .l{font-size:16px; color:var(--ink-soft)}
+
+  .cols{display:grid; gap:26px; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr))}
+  pre{
+    background:#11141a; color:#e7e9ee; padding:18px 20px; border-radius:12px; overflow-x:auto;
+    font-size:16px; line-height:1.6; margin:0;
+  }
+  .card{background:var(--card); border:1px solid var(--line); border-radius:13px; padding:22px 24px}
+  .card h3{margin:0 0 10px; font-size:21px}
+  .card ul{margin:0; padding-left:20px; color:var(--ink-soft)}
+  .card li{margin-bottom:8px}
+  .card li b{color:var(--ink)}
+
+  .honest{background:#fff8f3; border:1px solid #f3d9c6; border-radius:14px; padding:24px 26px}
+  .honest h3{margin:0 0 6px; font-size:21px; color:var(--warm)}
+  .honest ol{margin:0; padding-left:22px; color:var(--ink-soft)}
+  .honest li{margin-bottom:9px}
+
+  footer{padding:40px 0 60px; color:var(--ink-soft)}
+  footer a{font-weight:600}
+  .foot-grid{display:flex; flex-wrap:wrap; gap:22px; align-items:baseline}
+  .foot-grid .sp{flex:1}
+  @media (max-width:560px){
+    body{font-size:17px}
+    .panel-cta{flex-direction:column; align-items:stretch}
+    input[type=password]{min-width:0; width:100%}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">Delphi · MIT · Python 3.10+</div>
+    <h1>Движок синтетических популяций<br><span class="thin">для моделирования общественного мнения</span></h1>
+    <p class="lead">
+      Из документа — граф знаний, из графа — респонденты, из респондентов — опрос,
+      из опроса — обсуждение, торг и прогноз. Без единой внешней зависимости:
+      только стандартная библиотека Python.
+    </p>
+    <ul class="badges">
+      <li>≈5000 строк Python</li>
+      <li>0 зависимостей</li>
+      <li>Локальная панель + MCP-шлюз</li>
+      <li>Любой OpenAI-совместимый LLM</li>
+    </ul>
+
+    <div class="panel-cta">
+      <p><b>Живая панель</b> — прогон целиком в браузере: граф, персоны, опрос,
+         лента с рынком, прогноз и отчёт.<br>
+         <span class="hint">Панель закрыта токеном. Вставь токен — он сохранится в браузере.</span></p>
+      <input type="password" id="token" placeholder="токен панели" autocomplete="off">
+      <button id="go">Открыть панель</button>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>Как устроен прогон</h2>
+    <p class="sub">Шесть шагов, каждый — отдельный артефакт в рабочей папке. Любой шаг можно перезапустить.</p>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><h3>Граф знаний</h3><p>Документ режется на части, извлекаются сущности и связи, entity resolution по похожести.</p></div>
+      <div class="step"><span class="n">02</span><h3>Персоны</h3><p>Пять слоёв контекста → профиль респондента, калибровка под известное распределение.</p></div>
+      <div class="step"><span class="n">03</span><h3>Опрос</h3><p>Вопросы → распределение ответов, метрики ошибки (TVD, MAE, корреляции).</p></div>
+      <div class="step"><span class="n">04</span><h3>Соцсимуляция</h3><p>Агенты с позицией, уверенностью и доверием общаются раундами, спорят и уступают.</p></div>
+      <div class="step"><span class="n">05</span><h3>Прогноз</h3><p>Цена короткого роя, доля панели и прямой шанс; ветки «что если».</p></div>
+      <div class="step"><span class="n">06</span><h3>Отчёт</h3><p>ReACT-агент собирает выводы через инструменты: поиск по графу, интервью с агентом, рынок.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Живой демо-прогон</h2>
+    <p class="sub">
+      Уведомление о повышении тарифа на воду на 14 % с 1 марта — 12 персон,
+      3 раунда обсуждения, 6 секций отчёта.
+    </p>
+    <div class="metrics">
+      <div class="metric"><div class="v mono">25 / 78</div><div class="l">сущностей и связей в графе</div></div>
+      <div class="metric"><div class="v mono">12</div><div class="l">синтетических респондентов</div></div>
+      <div class="metric"><div class="v mono">25 / 41,7 / 33,3 %</div><div class="l">распределение ответов</div></div>
+      <div class="metric"><div class="v mono">58,3 %</div><div class="l">выбрали слушания</div></div>
+      <div class="metric"><div class="v mono">0,167</div><div class="l">split-half TVD (шумность)</div></div>
+      <div class="metric"><div class="v mono">0,504</div><div class="l">цена рынка предсказаний</div></div>
+      <div class="metric"><div class="v mono">0,5606</div><div class="l">прогноз, Brier 0,193</div></div>
+      <div class="metric"><div class="v mono">25 КБ</div><div class="l">отчёт из 6 секций</div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Запустить у себя</h2>
+    <p class="sub">Нужен только Python 3.10+. Ничего ставить не надо: <code>pip install</code> не требуется.</p>
+    <div class="cols">
+      <pre>git clone https://github.com/zhigunovsklipasha-art/delphi
+cd delphi
+python -m delphi init --workspace ./ws
+
+python -m delphi build    ./ws/document.txt --workspace ./ws
+python -m delphi personas --audience "жители города 25-70" --limit 40 --workspace ./ws
+python -m delphi survey   --questions ./ws/questions.json --n 40 --workspace ./ws
+python -m delphi simulate --topic "повышение тарифа" --rounds 4 --workspace ./ws
+python -m delphi report   --goal "Как реагируют жители?" --workspace ./ws</pre>
+      <div class="card">
+        <h3>Кому подходит</h3>
+        <ul>
+          <li><b>Генератор гипотез</b> — «а что скажут, если…» до того, как спросили людей.</li>
+          <li><b>Разбор документа</b> — кто в нём участвует, какие позиции сталкиваются.</li>
+          <li><b>Обучение</b> — прогон целиком на ноутбуке, без облака и без ключей.</li>
+          <li><b>Интеграция</b> — MCP-шлюз отдаёт пять инструментов: поиск по графу, опрос, симуляция, интервью, состояние рынка.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="honest">
+      <h3>Честно об ограничениях</h3>
+      <ol>
+        <li>Персоны <b>выдуманы моделью</b> — реальных людей в движке нет. Это генератор гипотез, а не измеритель мнения.</li>
+        <li>Панель из 12 человек даёт доли с шагом 8,3 п.п. — для серьёзных выводов нужны сотни респондентов и калибровка.</li>
+        <li>Рынок предсказаний <b>замкнут</b>: он построен на тех же агентах, что и опрос, поэтому цена показывает согласованность модели, а не сигнал о событии.</li>
+        <li>Внешней валидации нет — движок не сверяет свои распределения с реальными опросами автоматически.</li>
+        <li>Поведение агентов задаётся эвристикой belief-state, а не «мышлением» модели: объяснимо, но не живо.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-grid">
+    <div>Delphi — MIT. Код: <a href="https://github.com/zhigunovsklipasha-art/delphi">github.com/zhigunovsklipasha-art/delphi</a></div>
+    <div class="sp"></div>
+    <div>Панель: <a href="#" id="footerLink">живой демо</a></div>
+  </div>
+</footer>
+
+<script>
+  // Адрес панели в контейнере: сюда вписывается URL вида
+  // https://<id>.containers.yandexcloud.net
+  var PANEL_URL = "";
+  var saved = localStorage.getItem("delphi_token") || "";
+  if (saved) document.getElementById("token").value = saved;
+
+  function openPanel(){
+    var t = document.getElementById("token").value.trim();
+    if (t) localStorage.setItem("delphi_token", t);
+    if (!PANEL_URL) { alert("Адрес панели ещё не прописан — смотрите README репозитория."); return; }
+    var url = PANEL_URL + (t ? "?token=" + encodeURIComponent(t) : "");
+    window.open(url, "_blank");
+  }
+  document.getElementById("go").addEventListener("click", openPanel);
+  document.getElementById("token").addEventListener("keydown", function(e){
+    if (e.key === "Enter") openPanel();
+  });
+  document.getElementById("footerLink").addEventListener("click", function(e){
+    e.preventDefault(); openPanel();
+  });
+</script>
+</body>
+</html>

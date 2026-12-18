@@ -1,0 +1,20 @@
+name: Тесты
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Юнит-тесты
+        run: python -m unittest discover -s tests
+      - name: Панель импортируется
+        run: python -c "import delphi.app, delphi.mcp_server; print('ok')"

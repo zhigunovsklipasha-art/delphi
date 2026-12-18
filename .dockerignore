@@ -1,0 +1,14 @@
+.git
+.gitignore
+.github
+site
+ws
+__pycache__
+*.pyc
+*.pyo
+*.zip
+*.bat
+delphi.ico
+delphi-app.py
+.vscode
+.idea
