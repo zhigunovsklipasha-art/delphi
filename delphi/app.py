@@ -6,7 +6,7 @@
 
 Панель умеет:
 
-* запускать шаги пайплайна (граф → персоны → опрос → симуляция → отчёт);
+* запускать шаги пайплайна (граф → персоны → опрос → симуляция → прогноз → отчёт);
 * показывать живой лог запуска;
 * показывать результаты: граф, персоны, опрос, лента и рынок, отчёт;
 * обслуживать мост LLM: очередь запросов к оператору и форма ответа.
@@ -99,6 +99,7 @@ class App:
             "personas": paths["personas"].exists(),
             "survey": paths["survey"].exists(),
             "sim": paths["sim"].exists(),
+            "forecast": paths["forecast"].exists(),
             "report": paths["report"].exists(),
         }
         counts: dict[str, Any] = {}
@@ -187,6 +188,19 @@ class App:
             market = str(p.get("market_question") or "").strip()
             if market:
                 cmd += ["--market-question", market]
+            return cmd
+
+        if step == "forecast":
+            cmd = base + [
+                "forecast",
+                "--topic", str(p.get("topic") or "Обсуждаемый вопрос"),
+                "--question", str(p.get("question") or p.get("topic") or "Сбудется ли обсуждаемое?"),
+                "--rounds", str(int(p.get("rounds") or 6)),
+            ]
+            if p.get("forks"):
+                cmd.append("--forks")
+            if p.get("ask_model"):
+                cmd.append("--ask-model")
             return cmd
 
         if step == "report":
@@ -352,6 +366,12 @@ class App:
             data = read_json(paths["sim"])
             if data is None:
                 return {"ok": False, "error": "Симуляция ещё не прогонялась"}
+            return {"ok": True, "data": data}
+
+        if kind == "forecast":
+            data = read_json(paths["forecast"])
+            if data is None:
+                return {"ok": False, "error": "Прогноз ещё не собран"}
             return {"ok": True, "data": data}
 
         if kind == "report":

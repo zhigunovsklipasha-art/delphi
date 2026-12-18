@@ -162,7 +162,30 @@ th{color:var(--muted);font-weight:600}
     </div>
 
     <div class="card">
-      <h3>5 · Отчёт</h3>
+      <h3>5 · Прогноз</h3>
+      <div class="row"><div>
+        <label>Вопрос «да / нет»</label>
+        <input id="fPredict" value="Тариф на воду вырастет?">
+      </div></div>
+      <div class="row"><div>
+        <label>Прямой шанс</label>
+        <select id="fAsk">
+          <option value="0" selected>Позиция персон, без вызова модели</option>
+          <option value="1">Один вызов модели</option>
+        </select>
+      </div></div>
+      <div class="row"><div>
+        <label>Ветки «что если»</label>
+        <select id="fForks">
+          <option value="0" selected>Одна цена</option>
+          <option value="1">Две ветки</option>
+        </select>
+      </div></div>
+      <button class="btn primary" id="bForecast" style="width:100%">Собрать вероятность</button>
+    </div>
+
+    <div class="card">
+      <h3>6 · Отчёт</h3>
       <div class="row"><div>
         <label>Цель отчёта</label>
         <input id="fGoal" value="Как реагируют жители и что это значит для устойчивости решения">
@@ -175,7 +198,7 @@ th{color:var(--muted);font-weight:600}
     </div>
 
     <div class="card">
-      <h3>6 · Интервью с агентом</h3>
+      <h3>7 · Интервью с агентом</h3>
       <div class="row"><div>
         <label>ID агента (пусто — первый из ленты)</label>
         <input id="fAgent" placeholder="p_...">
@@ -197,6 +220,7 @@ th{color:var(--muted);font-weight:600}
         <button class="tab" data-tab="personas">Персоны</button>
         <button class="tab" data-tab="survey">Опрос</button>
         <button class="tab" data-tab="sim">Лента и рынок</button>
+        <button class="tab" data-tab="forecast">Прогноз</button>
         <button class="tab" data-tab="report">Отчёт</button>
       </div>
       <div id="view"></div>
@@ -339,6 +363,22 @@ function renderResult(kind, data){
       "<table><tr><th>Тема</th><th>Средняя позиция</th><th>Поддержка</th><th>n</th></tr>" + posRows + "</table>" +
       "<h3 style='margin-top:1em'>Лента</h3><table><tr><th>Р</th><th>Автор</th><th>Позиция</th><th>Пост</th></tr>" + feed + "</table>";
   }
+  if(kind === "forecast"){
+    var parts = d.parts || {};
+    var weights = d.weights || {};
+    var branches = ((d.swarm || {}).branches || []).map(function(b){
+      return "<tr><td>" + esc(b.name) + "</td><td>" + esc(b.final_price) +
+        "</td><td>" + esc(b.injection) + "</td></tr>";
+    }).join("");
+    return "<div class='chips'>" +
+      "<span class='chip on'>вероятность: " + esc(d.probability) + "</span>" +
+      "<span class='chip'>рынок " + esc(parts.market) + " × " + esc(weights.market != null ? weights.market : "—") + "</span>" +
+      "<span class='chip'>панель " + esc(parts.panel != null ? parts.panel : "нет") + "</span>" +
+      "<span class='chip'>прямой " + esc(parts.direct) + " · " + esc(d.direct_source) + "</span></div>" +
+      "<div class='muted'>" + esc(d.question || "") + "</div>" +
+      (d.direct_reason ? "<div class='muted'>" + esc(d.direct_reason) + "</div>" : "") +
+      (branches ? "<table><tr><th>Ветка</th><th>Цена</th><th>Факт</th></tr>" + branches + "</table>" : "");
+  }
   if(kind === "report"){
     return md(d.text || "");
   }
@@ -407,7 +447,7 @@ function num(id){ var v = val(id); return v === "" ? null : Number(v); }
 function refresh(){
   api("/api/state").then(function(st){
     var chips = document.getElementById("chips");
-    var names = {graph:"Граф", personas:"Персоны", survey:"Опрос", sim:"Симуляция", report:"Отчёт"};
+    var names = {graph:"Граф", personas:"Персоны", survey:"Опрос", sim:"Симуляция", forecast:"Прогноз", report:"Отчёт"};
     var html = "";
     for(var k in names){
       html += "<span class='chip" + (st.ready[k] ? " on" : "") + "'>" + names[k] + (st.ready[k] ? " ✓" : "") + "</span>";
@@ -454,6 +494,15 @@ document.getElementById("bSurvey").addEventListener("click", function(){
 });
 document.getElementById("bSim").addEventListener("click", function(){
   runStep("simulate", {topic: val("fTopic"), market_question: val("fMarket"), rounds: num("fRounds") || 3});
+});
+document.getElementById("bForecast").addEventListener("click", function(){
+  runStep("forecast", {
+    topic: val("fTopic"),
+    question: val("fPredict"),
+    rounds: 6,
+    forks: val("fForks") === "1",
+    ask_model: val("fAsk") === "1"
+  });
 });
 document.getElementById("bReport").addEventListener("click", function(){
   runStep("report", {goal: val("fGoal"), title: val("fTitle")});

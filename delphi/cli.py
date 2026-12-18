@@ -7,6 +7,7 @@
     python -m delphi personas --audience "жители крупного города 25-45" --workspace ./ws
     python -m delphi survey --questions ./ws/questions.json --workspace ./ws
     python -m delphi simulate --topic "новый закон" --rounds 3 --workspace ./ws
+    python -m delphi forecast --topic "новый закон" --question "Закон примут?"
     python -m delphi report --goal "Как изменится доверие?" --workspace ./ws
     python -m delphi mcp --workspace ./ws
 """
@@ -40,6 +41,7 @@ def _paths(cfg: Config) -> dict[str, Path]:
         "ontology": ws / "graph" / "ontology.json",
         "survey": ws / "runs" / "survey.json",
         "sim": ws / "runs" / "simulation.json",
+        "forecast": ws / "runs" / "forecast.json",
         "report": ws / "runs" / "report.md",
     }
 
@@ -78,7 +80,7 @@ def cmd_init(args: argparse.Namespace) -> int:
     )
     _echo(f"Рабочая директория: {ws}")
     _echo(f"Пример конфигурации: {env}")
-    _echo("Дальше: build → personas → survey/simulate → report")
+    _echo("Дальше: build → personas → survey/simulate → forecast → report")
     return 0
 
 
@@ -182,6 +184,70 @@ def cmd_simulate(args: argparse.Namespace) -> int:
         _echo(f"Результат: {paths['sim']}")
     finally:
         store.close()
+    return 0
+
+
+def cmd_forecast(args: argparse.Namespace) -> int:
+    """Одна вероятность: рой на правилах, панель и прямой шанс."""
+    from .hybrid.blend import agents_from_personas, ask_model, remember, run_forecast
+
+    cfg = load_config(args.workspace)
+    paths = _paths(cfg)
+    question = args.question or args.topic
+    if paths["personas"].exists():
+        agents = agents_from_personas(_load_personas(paths["personas"]))
+    else:
+        from .hybrid.world import demo_population
+
+        agents = demo_population()
+        _echo("Персон нет — рой на учебном населении из 12 агентов.")
+    survey = None
+    if paths["survey"].exists():
+        survey = json.loads(paths["survey"].read_text(encoding="utf-8"))
+    direct = None
+    reason = ""
+    source = "prior"
+    if args.ask_model:
+        llm = build_llm(cfg, workspace=paths["workspace"])
+        try:
+            direct, reason = ask_model(llm, question, args.topic)
+            source = "model" if direct is not None else "prior"
+            if direct is None:
+                _echo("Модель не вернула probability — беру стартовую позицию персон.")
+        except Exception as exc:  # noqa: BLE001 — прогноз должен закончиться
+            _echo(f"Вызов модели не удался ({exc}) — беру стартовую позицию персон.")
+    forecast = run_forecast(
+        topic=args.topic,
+        question=question,
+        agents=agents,
+        rounds=args.rounds,
+        seed=args.seed,
+        forks=args.forks,
+        survey=survey,
+        direct=direct,
+        direct_reason=reason,
+        direct_source=source,
+    )
+    outcome = None if args.outcome is None else int(args.outcome)
+    remember(paths["workspace"] / "runs" / "forecasts.db", forecast, outcome)
+    out = paths["workspace"] / "runs" / "forecast.json"
+    _write_json(out, forecast)
+    parts = forecast["parts"]
+    _echo(f"Вероятность: {forecast['probability']}")
+    _echo(
+        "Части: рынок {market}, панель {panel}, прямой {direct} ({source})".format(
+            market=parts["market"],
+            panel=parts["panel"],
+            direct=parts["direct"],
+            source=forecast["direct_source"],
+        )
+    )
+    _echo("Веса: " + json.dumps(forecast["weights"], ensure_ascii=False))
+    if forecast.get("brier") is not None:
+        _echo(f"Brier по известному исходу: {forecast['brier']}")
+    for branch in forecast["swarm"]["branches"]:
+        _echo(f"{branch['name']}: {branch['final_price']} — {branch['injection']}")
+    _echo(f"Результат: {out}")
     return 0
 
 
@@ -309,6 +375,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--market-question", default="")
     p.add_argument("--rounds", type=int, default=3)
     p.set_defaults(func=cmd_simulate)
+
+    p = sub.add_parser("forecast", help="одна вероятность: рой, панель и прямой шанс")
+    p.add_argument("--topic", default="Обсуждаемый вопрос")
+    p.add_argument("--question", default="", help="вопрос, на который отвечаем да/нет")
+    p.add_argument("--rounds", type=int, default=6)
+    p.add_argument("--seed", type=int, default=7)
+    p.add_argument("--forks", action="store_true", help="две ветки «что если»")
+    p.add_argument("--ask-model", action="store_true", help="один вызов модели за прямой шанс")
+    p.add_argument("--outcome", type=int, choices=[0, 1], default=None, help="известный исход для Brier")
+    p.set_defaults(func=cmd_forecast)
 
     p = sub.add_parser("interview", help="опросить конкретного агента")
     p.add_argument("--agent", default=None)

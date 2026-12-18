@@ -88,6 +88,7 @@ class TestApp(unittest.TestCase):
             "personas": "personas",
             "survey": "survey",
             "simulate": "simulate",
+            "forecast": "forecast",
             "report": "report",
             "interview": "interview",
             "init": "init",
@@ -126,7 +127,7 @@ class TestApp(unittest.TestCase):
         self.assertTrue(res["ok"])
 
     def test_result_missing_files(self) -> None:
-        for kind in ("graph", "personas", "survey", "sim", "report"):
+        for kind in ("graph", "personas", "survey", "sim", "forecast", "report"):
             res = self.app.result(kind)
             self.assertFalse(res["ok"], kind)
             self.assertIn("error", res)
