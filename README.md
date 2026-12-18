@@ -41,6 +41,25 @@ python3 -m delphi --workspace ./ws app --open
 Windows: ярлык **«Delphi»** на рабочем столе + `ЗАПУСТИТЬ-ПАНЕЛЬ.bat`,
 подробности — в `КАК-ЗАПУСТИТЬ.md`.
 
+## Витрина и развёртывание
+
+Витрина проекта (статика на GitHub Pages): **https://zhigunovsklipasha-art.github.io/delphi/**
+— собирается и публикуется автоматически из папки `site/` при пуше в `master`.
+
+Живая панель запускается в контейнере — Yandex Serverless Containers или любой Docker:
+
+```bash
+docker build -t delphi-panel .
+docker run -p 8765:8080 -e DELPHI_TOKEN=твой-токен delphi-panel
+```
+
+Контейнер слушает порт из переменной `$PORT`, отдаёт `/healthz` для health-check
+платформы и закрывает панель токеном `DELPHI_TOKEN` — в ссылке (`?token=…`),
+в заголовке `X-Delphi-Token` или в куке. Пошаговая инструкция для Яндекс
+Облака — `deploy/ДЕПЛОЙ-YANDEX.md`, автоматизация — `deploy/развернуть-yandex.ps1`.
+
+В контейнере кнопка «Остановить» отключена: сервер гасить нельзя.
+
 ## LLM-бэкенды
 
 | `DELPHI_LLM_BACKEND` | Что это | Когда использовать |

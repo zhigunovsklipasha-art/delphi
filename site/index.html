@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Delphi — движок синтетических популяций</title>
 <meta name="description" content="Движок для моделирования общественного мнения: граф знаний → персоны → опрос → соцсимуляция → прогноз → отчёт. Только стандартная библиотека Python, MIT.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f4fd8'/%3E%3Ctext x='32' y='45' font-size='36' font-family='Segoe UI,Arial,sans-serif' font-weight='700' fill='white' text-anchor='middle'%3ED%3C/text%3E%3C/svg%3E">
 <style>
   :root{
     --ink:#16181d;
@@ -73,7 +74,7 @@
   .cols{display:grid; gap:26px; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr))}
   pre{
     background:#11141a; color:#e7e9ee; padding:18px 20px; border-radius:12px; overflow-x:auto;
-    font-size:16px; line-height:1.6; margin:0;
+    font-size:15px; line-height:1.7; margin:0; white-space:pre-wrap; overflow-wrap:anywhere;
   }
   .card{background:var(--card); border:1px solid var(--line); border-radius:13px; padding:22px 24px}
   .card h3{margin:0 0 10px; font-size:21px}
@@ -118,9 +119,12 @@
     <div class="panel-cta">
       <p><b>Живая панель</b> — прогон целиком в браузере: граф, персоны, опрос,
          лента с рынком, прогноз и отчёт.<br>
-         <span class="hint">Панель закрыта токеном. Вставь токен — он сохранится в браузере.</span></p>
-      <input type="password" id="token" placeholder="токен панели" autocomplete="off">
-      <button id="go">Открыть панель</button>
+         <span class="hint">Панель закрыта токеном. Вставь токен — он сохранится в браузере.</span>
+         <span class="hint" id="panelHint" hidden></span></p>
+      <form id="panelForm" style="display:flex;gap:12px;flex-wrap:wrap">
+        <input type="password" id="token" placeholder="токен панели" autocomplete="off">
+        <button type="submit">Открыть панель</button>
+      </form>
     </div>
   </div>
 </header>
@@ -211,22 +215,31 @@ python -m delphi report   --goal "Как реагируют жители?" --wor
 </footer>
 
 <script>
-  // Адрес панели в контейнере: сюда вписывается URL вида
+  // Адрес панели в контейнере Yandex Cloud — вписывается после деплоя:
   // https://<id>.containers.yandexcloud.net
   var PANEL_URL = "";
+
   var saved = localStorage.getItem("delphi_token") || "";
   if (saved) document.getElementById("token").value = saved;
+
+  var hint = document.getElementById("panelHint");
+  if (!PANEL_URL) {
+    hint.hidden = false;
+    hint.textContent = "Контейнер с панелью ещё не развёрнут — адрес появится здесь после деплоя " +
+                       "в Yandex Cloud (см. deploy/ДЕПЛОЙ-YANDEX.md в репозитории).";
+  }
 
   function openPanel(){
     var t = document.getElementById("token").value.trim();
     if (t) localStorage.setItem("delphi_token", t);
-    if (!PANEL_URL) { alert("Адрес панели ещё не прописан — смотрите README репозитория."); return; }
+    if (!PANEL_URL) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     var url = PANEL_URL + (t ? "?token=" + encodeURIComponent(t) : "");
     window.open(url, "_blank");
   }
-  document.getElementById("go").addEventListener("click", openPanel);
-  document.getElementById("token").addEventListener("keydown", function(e){
-    if (e.key === "Enter") openPanel();
+
+  document.getElementById("panelForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    openPanel();
   });
   document.getElementById("footerLink").addEventListener("click", function(e){
     e.preventDefault(); openPanel();
