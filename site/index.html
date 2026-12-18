@@ -72,6 +72,7 @@
   .metric .l{font-size:16px; color:var(--ink-soft)}
 
   .cols{display:grid; gap:26px; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr))}
+  .cols.one{grid-template-columns:1fr}
   pre{
     background:#11141a; color:#e7e9ee; padding:18px 20px; border-radius:12px; overflow-x:auto;
     font-size:15px; line-height:1.7; margin:0; white-space:pre-wrap; overflow-wrap:anywhere;
@@ -168,7 +169,7 @@
   <div class="wrap">
     <h2>Запустить у себя</h2>
     <p class="sub">Нужен только Python 3.10+. Ничего ставить не надо: <code>pip install</code> не требуется.</p>
-    <div class="cols">
+    <div class="cols one">
       <pre>git clone https://github.com/zhigunovsklipasha-art/delphi
 cd delphi
 python -m delphi init --workspace ./ws
